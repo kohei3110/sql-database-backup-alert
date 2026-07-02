@@ -1,0 +1,18 @@
+{
+  "name": "sql-database-backup-alert",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Monitor Azure SQL Database backup history and alert Slack.",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "check": "node src/backupMonitor.js",
+    "check:json": "node src/backupMonitor.js --json",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "mssql": "^11.0.1"
+  }
+}

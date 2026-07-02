@@ -1,0 +1,61 @@
+name: Validate backup monitor
+
+on:
+  pull_request:
+    paths:
+      - "src/**"
+      - "test/**"
+      - "package*.json"
+      - "Dockerfile"
+  push:
+    paths:
+      - "src/**"
+      - "test/**"
+      - "package*.json"
+      - "Dockerfile"
+  workflow_dispatch:
+    inputs:
+      simulate_alert:
+        description: "Generate a simulated alert without connecting to Azure SQL Database"
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".node-version"
+          check-latest: true
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+      - name: Run simulated alert
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.simulate_alert == 'true' }}
+        run: |
+          set +e
+          npm run check
+          code=$?
+          set -e
+          test "$code" -eq 1
+        env:
+          BACKUP_CHECK_WINDOWS: ${{ vars.BACKUP_CHECK_WINDOWS || 'D=11520,I=1800,L=60' }}
+          SLACK_MENTION: ${{ vars.SLACK_MENTION }}
+          SLACK_PRINT_PAYLOAD: "true"
+          SIMULATE_ALERT: "true"
